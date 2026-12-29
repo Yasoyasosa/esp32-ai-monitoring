@@ -153,7 +153,6 @@ Monitoring suhu, kelembapan, gas, dan prediksi AI
 <table>
 <thead>
 <tr>
-    <th>Waktu</th>
     <th>Suhu</th>
     <th>Kelembapan</th>
     <th>Gas</th>
@@ -180,7 +179,7 @@ async function loadData() {
 
     try {
 
-        const response = await fetch("/api/latest");
+        const response = await fetch("latest.js");
 
         const result = await response.json();
 
@@ -195,14 +194,14 @@ async function loadData() {
 
             const latest = sensors[0];
 
-            document.getElementById("temperature").innerText =
-                latest.temperature + " °C";
+            document.getElementById("suhu").innerText =
+                latest.suhu + " °C";
 
-            document.getElementById("humidity").innerText =
-                latest.humidity + " %";
+            document.getElementById("kelembapan").innerText =
+                latest.kelembapan + " %";
 
             document.getElementById("gas").innerText =
-                latest.gas_value;
+                latest.nilaigas;
 
             const prediction =
                 latest.prediction || "Belum diprediksi";
@@ -220,14 +219,11 @@ async function loadData() {
                 latest.confidence == null
                 ? "--"
                 : (latest.confidence * 100).toFixed(2) + " %";
-
         }
 
         if (metrics) {
-
             document.getElementById("accuracy").innerText =
                 (metrics.accuracy * 100).toFixed(2) + " %";
-
         }
 
         const history =
@@ -236,14 +232,12 @@ async function loadData() {
         history.innerHTML = "";
 
         sensors.forEach(item => {
-
             const row = document.createElement("tr");
 
             const values = [
-                new Date(item.created_at).toLocaleString("id-ID"),
-                item.temperature + " °C",
-                item.humidity + " %",
-                item.gas_value,
+                item.suhu + " °C",
+                item.kelembapan + " %",
+                item.nilaigas,
                 item.prediction || "Menunggu",
                 item.confidence == null
                     ? "--"
@@ -277,4 +271,4 @@ setInterval(loadData, 5000);
 
 </script>
 </body>
-</html>
+</html> 
