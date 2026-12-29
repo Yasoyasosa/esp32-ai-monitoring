@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ESP32 AI Monitoring</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+h1 {
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #64748b;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(200px, 1fr)
+    );
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #0001;
+}
+
+.card h3 {
+    font-size: 14px;
+    color: #64748b;
+}
+
+.value {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.status {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    margin-top: 15px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+    background: #e2e8f0;
+}
+
+.normal {
+    color: green;
+    font-weight: bold;
+}
+
+.danger {
+    color: red;
+    font-weight: bold;
+}
+
+.section {
+    margin-top: 35px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>ESP32 AI Monitoring System</h1>
+
+<p class="subtitle">
+Monitoring suhu, kelembapan, gas, dan prediksi AI
+</p>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>Suhu</h3>
+        <div class="value" id="temperature">-- °C</div>
+    </div>
+
+    <div class="card">
+        <h3>Kelembapan</h3>
+        <div class="value" id="humidity">-- %</div>
+    </div>
+
+    <div class="card">
+        <h3>Gas MQ-2</h3>
+        <div class="value" id="gas">--</div>
+    </div>
+
+    <div class="card">
+        <h3>Status AI</h3>
+        <div class="status" id="prediction">--</div>
+    </div>
+
+    <div class="card">
+        <h3>Confidence</h3>
+        <div class="value" id="confidence">-- %</div>
+    </div>
+
+    <div class="card">
+        <h3>Model Accuracy</h3>
+        <div class="value" id="accuracy">-- %</div>
+    </div>
+
+</div>
+
+<div class="section">
+
+<h2>Riwayat Sensor dan Prediksi AI</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+    <th>Waktu</th>
+    <th>Suhu</th>
+    <th>Kelembapan</th>
+    <th>Gas</th>
+    <th>Prediksi</th>
+    <th>Confidence</th>
+</tr>
+</thead>
+
+<tbody id="history">
+</tbody>
+
+</table>
+</div>
+
+</div>
+
+<p id="updated">Menunggu data...</p>
+
+</div>
+
+<script>
+
+async function loadData() {
+
+    try {
+
+        const response = await fetch("/api/latest");
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+
+        const sensors = result.sensors;
+        const metrics = result.metrics;
+
+        if (sensors.length > 0) {
+
+            const latest = sensors[0];
+
+            document.getElementById("temperature").innerText =
+                latest.temperature + " °C";
+
+            document.getElementById("humidity").innerText =
+                latest.humidity + " %";
+
+            document.getElementById("gas").innerText =
+                latest.gas_value;
+
+            const prediction =
+                latest.prediction || "Belum diprediksi";
+
+            const predictionElement =
+                document.getElementById("prediction");
+
+            predictionElement.innerText = prediction;
+
+            predictionElement.className =
+                "status " +
+                (prediction === "Bahaya" ? "danger" : "normal");
+
+            document.getElementById("confidence").innerText =
+                latest.confidence == null
+                ? "--"
+                : (latest.confidence * 100).toFixed(2) + " %";
+
+        }
+
+        if (metrics) {
+
+            document.getElementById("accuracy").innerText =
+                (metrics.accuracy * 100).toFixed(2) + " %";
+
+        }
+
+        const history =
+            document.getElementById("history");
+
+        history.innerHTML = "";
+
+        sensors.forEach(item => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                new Date(item.created_at).toLocaleString("id-ID"),
+                item.temperature + " °C",
+                item.humidity + " %",
+                item.gas_value,
+                item.prediction || "Menunggu",
+                item.confidence == null
+                    ? "--"
+                    : (item.confidence * 100).toFixed(2) + " %"
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            history.appendChild(row);
+
+        });
+
+        document.getElementById("updated").innerText =
+            "Terakhir diperbarui: " +
+            new Date().toLocaleTimeString("id-ID");
+
+    } catch (error) {
+        console.error(error);
+
+        document.getElementById("updated").innerText =
+            "Gagal mengambil data: " + error.message;
+    }
+}
+
+loadData();
+setInterval(loadData, 5000);
+
+</script>
+</body>
+</html>
