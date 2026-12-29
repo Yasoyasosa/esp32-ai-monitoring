@@ -1,0 +1,11 @@
+{
+  "name": "esp32-ai-monitoring",
+  "version": "1.0.0",
+  "description": "ESP32 AI Environmental Monitoring",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0"
+  }
+}
